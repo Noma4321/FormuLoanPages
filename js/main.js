@@ -25,20 +25,14 @@ function renderExamples() {
             <div class="example-card ${example.category === 'good' ? 'good' : (example.category === 'near-approval' ? 'borderline' : 'bad')}" onclick="loadExample(${example.id})" data-id="${example.id}">
                 <div class="card-header">
                     <h3>${example.name}</h3>
-                    <span class="status-badge ${statusClass}">${statusText}</span>
+                    <span class="status-badge ${statusMeta.className}">${statusMeta.text}</span>
                 </div>
                 <p class="example-description">${example.description}</p>
                 <div class="tags">${tagsHtml}</div>
             </div>
         `;
 
-        if (example.category === 'good') {
-            goodHtml += cardHtml;
-        } else if (example.category === 'near-approval') {
-            nearHtml += cardHtml;
-        } else {
-            badHtml += cardHtml;
-        }
+        htmlByCategory[categoryKey] += cardHtml;
     });
 
     goodList.innerHTML = goodHtml;
