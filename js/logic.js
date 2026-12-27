@@ -95,73 +95,29 @@ function preprocessInput(userData) {
     return engineerFeatures(userData);
 }
 
-function findAlternatives(userData) {
-    let alternatives = [];
-
-    const baseAmount = Math.max(1000, Math.round(Number(userData.loan_amount) || 5000));
-    const baseTerm = parseInt(userData.term, 10) || 36;
-    const baseYield = parseFloat(userData.lender_yield) || 0.15;
-
-    let amounts = [];
-    for (let amt = baseAmount; amt >= 1000; amt -= 500) {
-        amounts.push(amt);
-    }
-    if (amounts[amounts.length - 1] !== 1000) amounts.push(1000);
-
-    const otherTerm = (baseTerm === 36) ? 60 : 36;
-    const searchTerms = [otherTerm, baseTerm];
-
-    const rawYields = [
-        baseYield, baseYield - 0.01, baseYield - 0.02,
-        baseYield - 0.03, baseYield - 0.04, baseYield + 0.01, baseYield + 0.02
-    ];
-
-    let yields = [];
-    let seen = new Set();
-    for (let y of rawYields) {
-        let yRounded = Math.round(y * 10000) / 10000;
-        if (0.04 <= yRounded && yRounded <= 0.36 && !seen.has(yRounded)) {
-            yields.push(yRounded);
-            seen.add(yRounded);
-        }
-    }
-
-    let iterations = 0;
-    for (let term of searchTerms) {
-        for (let amount of amounts) {
-            let sameComboCount = 0;
-            for (let yld of yields) {
-                iterations += 1;
-                if (iterations > 700) break;
-                if (term === baseTerm && amount === baseAmount && Math.abs(yld - baseYield) < 0.001) continue;
-
-                let scenario = { ...userData };
-                scenario.loan_amount = amount;
-                scenario.term = term;
-                scenario.lender_yield = yld;
-                scenario.monthly_payment = Math.round(computeMonthlyPayment(amount, yld + 0.01, term) * 100) / 100;
-
-                try {
-                    let dfHyp = preprocessInput(scenario);
-                    let result = predictEnsemble(dfHyp);
-
-                    if (result.approved && !result.highRiskFlag) {
-                        alternatives.push({
-                            amount: amount,
-                            term: term,
-                            yield: yld,
-                            monthly_payment: scenario.monthly_payment,
-                            probability: result.probability
-                        });
-                        sameComboCount += 1;
-                        if (alternatives.length >= 3) return alternatives;
-                        if (sameComboCount >= 1) break;
-                    }
-                } catch (e) {
-                    continue;
+function findAlternatives(data) {
+    const principal = Number(data.loan_amount);
+    const rate = Number(data.lender_yield);
+    const choices = [];
+    const step = Math.max(500, Math.ceil(principal / 100000) * 500);
+    if (!Number.isFinite(principal)) return [];
+    for (let amount = principal; amount >= 1000; amount = Math.max(1000, amount - step)) {
+        for (const term of [36, 60]) {
+            for (const change of [0, -1, -2, -3, -4, 1, 2]) {
+                const y = +(rate + change / 100).toFixed(4);
+                if (y < .04 || y > .36 || (!change && amount === principal && term === +data.term)) continue;
+                const monthly_payment = +computeMonthlyPayment(amount, y + .01, term).toFixed(2);
+                const scenario = {...data, loan_amount:amount, term, lender_yield:y, monthly_payment};
+                const result = predictEnsemble(preprocessInput(scenario));
+                if (result.approved && !result.highRiskFlag) {
+                    choices.push({amount, term, yield:y, monthly_payment, probability:result.probability});
+                    break;
                 }
             }
         }
+        if (amount === 1000) break;
     }
-    return alternatives;
+    // Preserve the largest offers for each duration, then backfill sparse terms.
+    const selected = [36,60].flatMap(t => choices.filter(c => c.term === t).slice(0,3));
+    return [...new Set([...selected,...choices])].slice(0,6);
 }

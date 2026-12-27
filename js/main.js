@@ -1,304 +1,271 @@
-/**
- * FormuLoan v2 - Main JavaScript (Zero-Backend Client-Side GBDT Edition)
- * Runs 100% live inference on a 39,788-loan Prosper LightGBM ensemble in the browser.
- */
-
-function renderExamples() {
-    const goodList = document.getElementById('good-examples-list');
-    const nearList = document.getElementById('near-approval-examples-list');
-    const badList = document.getElementById('bad-examples-list');
-
-    let goodHtml = '';
-    let nearHtml = '';
-    let badHtml = '';
-
-    EXAMPLES.forEach(example => {
-        const tagsHtml = example.tags.map(tag => `<span class="tag">${tag}</span>`).join('');
-        const isGood = example.category === 'good';
-        const isNear = example.category === 'near-approval';
-        const statusText = isGood ? 'Approved' : (isNear ? 'Restructurable' : 'High-Risk');
-        const statusClass = isGood ? 'good' : (isNear ? 'current' : 'bad');
-        const cardClass = isGood ? 'good' : (isNear ? 'borderline' : 'bad');
-
-        const cardHtml = `
-            <div class="example-card ${cardClass}" onclick="loadExample(${example.id})" data-id="${example.id}">
-                <div class="card-header">
-                    <h3>${example.name}</h3>
-                    <span class="status-badge ${statusClass}">${statusText}</span>
-                </div>
-                <p class="example-description">${example.description}</p>
-                <div class="tags">${tagsHtml}</div>
-            </div>
-        `;
-
-        if (isGood) {
-            goodHtml += cardHtml;
-        } else if (isNear) {
-            nearHtml += cardHtml;
-        } else {
-            badHtml += cardHtml;
-        }
-    });
-
-    goodList.innerHTML = goodHtml;
-    nearList.innerHTML = nearHtml;
-    badList.innerHTML = badHtml;
-}
-
-function loadExample(exampleId) {
-    const example = EXAMPLES.find(e => e.id === exampleId);
-    if (!example) return;
-
-    const data = example.data;
-
-    document.getElementById('employment_status').value = data.employment_status;
-    document.getElementById('employment_duration').value = data.employment_duration;
-    document.getElementById('income_range').value = data.income_range;
-    document.getElementById('monthly_income').value = data.monthly_income;
-    document.getElementById('is_homeowner').checked = data.is_homeowner;
-    document.getElementById('state').value = data.state;
-    document.getElementById('in_group').checked = data.in_group;
-
-    document.getElementById('credit_score_lower').value = data.credit_score_lower;
-    document.getElementById('credit_score_upper').value = data.credit_score_upper;
-    document.getElementById('debt_to_income').value = data.debt_to_income;
-    document.getElementById('current_credit_lines').value = data.current_credit_lines;
-    document.getElementById('revolving_balance').value = data.revolving_balance;
-    document.getElementById('bankcard_utilization').value = data.bankcard_utilization;
-    document.getElementById('delinquencies_7y').value = data.delinquencies_7y;
-    document.getElementById('amount_delinquent').value = data.amount_delinquent;
-    document.getElementById('public_records').value = data.public_records;
-
-    document.getElementById('loan_amount').value = data.loan_amount;
-    document.getElementById('term').value = data.term;
-    document.getElementById('listing_category').value = data.listing_category;
-    document.getElementById('lender_yield').value = data.lender_yield;
-    document.getElementById('monthly_payment').value = data.monthly_payment;
-
-    document.getElementById('total_inquiries').value = data.total_inquiries;
-    document.getElementById('inquiries_6m').value = data.inquiries_6m;
-    document.getElementById('total_trades').value = data.total_trades;
-    document.getElementById('trades_never_delinquent').value = data.trades_never_delinquent;
-    document.getElementById('available_credit').value = data.available_credit;
-    document.getElementById('investors').value = data.investors;
-    document.getElementById('investment_friends_amount').value = data.investment_friends_amount;
-    document.getElementById('recommendations').value = data.recommendations;
-    document.getElementById('income_verifiable').checked = data.income_verifiable;
-
-    document.querySelectorAll('.example-card').forEach(card => card.classList.remove('active'));
-    const card = document.querySelector(`[data-id="${exampleId}"]`);
-    if (card) card.classList.add('active');
-
-    showToast(`Loaded: ${example.name}`);
-    document.querySelector('.loan-form').scrollIntoView({ behavior: 'smooth' });
-}
-
-function showToast(message, isError = false) {
-    const existingToast = document.querySelector('.toast');
-    if (existingToast) existingToast.remove();
-
-    const toast = document.createElement('div');
-    toast.className = 'toast';
-    toast.textContent = message;
-    if (isError) toast.style.background = '#DC3545';
-
-    document.body.appendChild(toast);
-    setTimeout(() => {
-        toast.style.animation = 'slideIn 0.3s ease reverse';
-        setTimeout(() => toast.remove(), 300);
-    }, 2800);
-}
-
-function loadAlternative(amount, term, rate, payment) {
-    document.getElementById('loan_amount').value = amount;
-    document.getElementById('term').value = term;
-    document.getElementById('lender_yield').value = rate;
-    document.getElementById('monthly_payment').value = Number(payment).toFixed(2);
-
-    showToast(`Loaded alternative: $${Number(amount).toLocaleString()} (${term} mo)`);
-    document.querySelector('.loan-form').scrollIntoView({ behavior: 'smooth' });
-}
-
-function displayResults(result) {
-    const resultsSection = document.getElementById('resultsSection');
-    const riskPct = (result.riskProbability * 100).toFixed(1);
-    const msText = result.elapsedMs !== undefined ? `${result.elapsedMs.toFixed(2)} ms on-device` : 'on-device';
-
-    let html = '';
-
-    if (result.approved) {
-        html = `
-            <div class="result-card result-approved">
-                <h3>✅ LOAN APPROVED</h3>
-                <p>Application passes credit underwriting criteria. <span class="perf-pill">${msText}</span></p>
-                <p><strong>Repayment Confidence:</strong> ${result.confidence_pct}% &nbsp;·&nbsp; <strong>Estimated Default Risk:</strong> ${riskPct}%</p>
-                <div class="probability-container">
-                    <div class="probability-bar-bg">
-                        <div class="probability-bar approved" style="width: ${result.confidence_pct}%">
-                            ${result.confidence_pct >= 12 ? result.confidence_pct + '%' : ''}
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `;
-    } else {
-        const tierBadge = result.highRiskFlag
-            ? `<span class="risk-flag-badge">HIGH-RISK TIER (80%+ Precision Flag)</span>`
-            : `<span class="review-flag-badge">DECLINED (Standard Risk Cutoff)</span>`;
-
-        html = `
-            <div class="result-card result-rejected">
-                <h3>${result.highRiskFlag ? '🚨 HIGH-RISK LOAN DECLINED' : '❌ LOAN DECLINED'} ${tierBadge}</h3>
-                <p>${result.highRiskFlag
-                    ? 'Flagged in the calibrated high-precision risk tier (validation-selected threshold targeting ≥80% default precision).'
-                    : 'Application falls below the repayment threshold under the requested loan structure.'}
-                    <span class="perf-pill">${msText}</span>
-                </p>
-                <p><strong>Repayment Confidence:</strong> ${result.confidence_pct}% &nbsp;·&nbsp; <strong>Estimated Default Risk:</strong> ${riskPct}%</p>
-                <div class="probability-container">
-                    <div class="probability-bar-bg">
-                        <div class="probability-bar rejected" style="width: ${result.confidence_pct}%">
-                            ${result.confidence_pct >= 12 ? result.confidence_pct + '%' : ''}
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `;
-
-        if (result.alternatives && result.alternatives.length > 0) {
-            html += `
-                <div class="alternatives-section">
-                    <h3 class="alternatives-title">💡 Counterfactual Restructured Terms (Approved):</h3>
-                    <div class="alternatives-grid">
-            `;
-
-            const currentAmount = Number(document.getElementById('loan_amount').value);
-            const currentTerm = Number(document.getElementById('term').value);
-            const currentYield = Number(document.getElementById('lender_yield').value);
-
-            result.alternatives.forEach((alt, index) => {
-                const diffAmount = alt.amount - currentAmount;
-                const diffTerm = alt.term - currentTerm;
-                const diffYield = alt.yield - currentYield;
-
-                const amountClass = diffAmount > 0 ? 'diff-pos' : (diffAmount < 0 ? 'diff-neg' : 'diff-neutral');
-                const amountSign = diffAmount > 0 ? '+' : '';
-                const termClass = diffTerm > 0 ? 'diff-pos' : (diffTerm < 0 ? 'diff-neg' : 'diff-neutral');
-                const termSign = diffTerm > 0 ? '+' : '';
-                const yieldClass = diffYield > 0 ? 'diff-neg' : (diffYield < 0 ? 'diff-pos' : 'diff-neutral');
-                const yieldSign = diffYield > 0 ? '+' : '';
-                const payment = Number(alt.monthly_payment).toFixed(2);
-
-                html += `
-                    <div class="alternative-card" onclick="loadAlternative(${alt.amount}, ${alt.term}, ${alt.yield}, ${payment})" style="cursor: pointer;">
-                        <h4>Option ${index + 1}</h4>
-                        <div class="alt-row">
-                            <span class="alt-label">Principal:</span>
-                            <span class="alt-value">
-                                $${alt.amount.toLocaleString()}
-                                <span class="diff ${amountClass}">(${amountSign}$${diffAmount.toLocaleString()})</span>
-                            </span>
-                        </div>
-                        <div class="alt-row">
-                            <span class="alt-label">Term:</span>
-                            <span class="alt-value">
-                                ${alt.term} mo
-                                <span class="diff ${termClass}">(${termSign}${diffTerm} mo)</span>
-                            </span>
-                        </div>
-                        <div class="alt-row">
-                            <span class="alt-label">Lender Yield:</span>
-                            <span class="alt-value">
-                                ${(alt.yield * 100).toFixed(1)}%
-                                <span class="diff ${yieldClass}">(${yieldSign}${(diffYield * 100).toFixed(1)}%)</span>
-                            </span>
-                        </div>
-                        <div class="alt-row">
-                            <span class="alt-label">Amortized Payment:</span>
-                            <span class="alt-value">$${payment}/mo</span>
-                        </div>
-                        <div class="alt-confidence approved">
-                            ✅ ${(alt.probability * 100).toFixed(1)}% repayment confidence
-                        </div>
-                    </div>
-                `;
-            });
-
-            html += `</div></div>`;
-        } else {
-            html += `
-                <div class="alternatives-section">
-                    <div class="result-card" style="background: #FFF3CD; border-left-color: #FFC107;">
-                        <p><strong>⚠️ No viable restructured terms found.</strong> Underlying credit risk remains above underwriting limits across tested principal, term, and rate combinations.</p>
-                    </div>
-                </div>
-            `;
-        }
-    }
-
-    resultsSection.innerHTML = html;
-    resultsSection.style.display = 'block';
-    resultsSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-}
-
-document.addEventListener('DOMContentLoaded', function() {
-    renderExamples();
-
-    const toggleBtn = document.getElementById('toggleResearchBtn');
-    const researchPanel = document.getElementById('researchPanel');
-    if (toggleBtn && researchPanel) {
-        toggleBtn.addEventListener('click', function() {
-            researchPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
-    }
-
-    const form = document.getElementById('loanForm');
-    const submitBtn = form.querySelector('.submit-btn');
-    const btnText = submitBtn.querySelector('.btn-text');
-    const btnLoader = submitBtn.querySelector('.btn-loader');
-
-    form.addEventListener('submit', function(e) {
-        e.preventDefault();
-
-        submitBtn.disabled = true;
-        btnText.style.display = 'none';
-        btnLoader.style.display = 'inline';
-
-        const formData = new FormData(form);
-        const data = {};
-        for (let [key, value] of formData.entries()) {
-            data[key] = value;
-        }
-        data.is_homeowner = form.querySelector('#is_homeowner').checked;
-        data.in_group = form.querySelector('#in_group').checked;
-        data.income_verifiable = form.querySelector('#income_verifiable').checked;
-
-        setTimeout(() => {
-            try {
-                const t0 = performance.now();
-                const features = preprocessInput(data);
-                const prediction = predictEnsemble(features);
-                const alternatives = prediction.approved ? [] : findAlternatives(data);
-                const elapsedMs = performance.now() - t0;
-
-                displayResults({
-                    approved: prediction.approved,
-                    probability: prediction.probability,
-                    riskProbability: prediction.riskProbability,
-                    highRiskFlag: prediction.highRiskFlag,
-                    riskTier: prediction.riskTier,
-                    confidence_pct: Math.round(prediction.probability * 1000) / 10,
-                    alternatives: alternatives,
-                    elapsedMs: elapsedMs
-                });
-            } catch (err) {
-                console.error('Prediction error:', err);
-                showToast('Error computing client-side prediction', true);
-            } finally {
-                submitBtn.disabled = false;
-                btnText.style.display = 'inline';
-                btnLoader.style.display = 'none';
-            }
-        }, 60);
-    });
+'use strict';
+const byId = id => document.getElementById(id);
+const form = byId('loanForm');
+const results = byId('resultsSection');
+const icon = name => `<svg class="icon" aria-hidden="true"><use href="#${name}"/></svg>`;
+const number = (v, digits = 0) => Number(v).toLocaleString('en-US', {
+  minimumFractionDigits: digits,
+  maximumFractionDigits: Math.max(digits, 2)
 });
+const percent = v => number(v * 100) + '%';
+const two = n => String(n).padStart(2, '0');
+
+const options = {
+  employment_status: ['Full-time', 'Self-employed', 'Part-time', 'Not employed', 'Retired', 'Other'],
+  income_range: ['Not displayed', 'Not employed', '$0', '$1-24,999', '$25,000-49,999', '$50,000-74,999', '$75,000-99,999', '$100,000+'],
+  state: {
+    AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado',
+    CT: 'Connecticut', DE: 'Delaware', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho',
+    IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana',
+    ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi',
+    MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey',
+    NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma',
+    OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota',
+    TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia', WA: 'Washington',
+    WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming'
+  }
+};
+
+const groups = [
+  ['Borrower details', 'person', [
+    ['employment_status', 'Employment status', 'Full-time'],
+    ['employment_duration', 'Employment duration', 0, 'months'],
+    ['state', 'State of residence', 'CA'],
+    ['income_range', 'Annual income range', '$50,000-74,999'],
+    ['monthly_income', 'Monthly income', 5000, '$'],
+    ['income_verifiable', 'Verifiable income', true],
+    ['is_homeowner', 'Homeowner', true],
+    ['in_group', 'Prosper group member', false]
+  ]],
+  ['Credit profile', 'credit', [
+    ['credit_score_lower', 'Credit score minimum', 700, '', 300, 860],
+    ['credit_score_upper', 'Credit score maximum', 719, '', 300, 860],
+    ['debt_to_income', 'Debt-to-income ratio', 0.2, 'ratio', 0, 10],
+    ['current_credit_lines', 'Current credit lines', 5],
+    ['revolving_balance', 'Revolving balance', 5000, '$'],
+    ['bankcard_utilization', 'Bankcard utilization', 0.3, 'ratio', 0, 5],
+    ['delinquencies_7y', 'Delinquencies in 7 years', 0],
+    ['amount_delinquent', 'Amount delinquent', 0, '$'],
+    ['public_records', 'Public records in 10 years', 0]
+  ]],
+  ['Financial history', 'history', [
+    ['total_inquiries', 'Total inquiries', 0],
+    ['inquiries_6m', 'Inquiries in 6 months', 0],
+    ['total_trades', 'Total trades', 0],
+    ['trades_never_delinquent', 'Trades never delinquent', 100, '%', 0, 100],
+    ['available_credit', 'Available bankcard credit', 0, '$'],
+    ['investors', 'Investors', 1, '', 1],
+    ['investment_friends_amount', 'Investment from friends', 0, '$'],
+    ['recommendations', 'Recommendations', 0]
+  ]]
+];
+
+function field([id, text, value, unit = '', min = 0, max = '']) {
+  const attrs = `id="${id}" name="${id}"`;
+  if (typeof value === 'boolean') {
+    return `<label class="toggle"><input type="checkbox" ${attrs} ${value ? 'checked' : ''}>${text}</label>`;
+  }
+  let control;
+  if (options[id]) {
+    const choices = Array.isArray(options[id]) ? options[id].map(v => [v, v]) : Object.entries(options[id]);
+    control = `<select ${attrs} required>${choices.map(([key, label]) =>
+      `<option value="${key}" ${value === key ? 'selected' : ''}>${label}</option>`).join('')}</select>${icon('down')}`;
+  } else {
+    const step = unit && unit !== 'months' && id !== 'investment_friends_amount' ? 'any' : '1';
+    control = `<input type="number" ${attrs} min="${min}" ${max ? 'max="' + max + '"' : ''} step="${step}" value="${value}" required>`;
+    if (unit === '$') control = '<span>$</span>' + control;
+    else if (unit === 'ratio') control += `<span id="${id}_pct"></span>`;
+    else if (unit) control += `<span>${unit}</span>`;
+  }
+  return `<label for="${id}">${text}<span class="control">${control}</span></label>`;
+}
+
+byId('fields').innerHTML = groups.map(([name, glyph, fields], i) => {
+  const regular = fields.filter(f => typeof f[2] !== 'boolean');
+  const switches = fields.filter(f => typeof f[2] === 'boolean');
+  return `<section class="panel"><h2><i>${icon(glyph)}</i>${name}<small>0${i + 2} / 04</small></h2>
+    <div class="grid">${regular.map(field).join('')}</div>
+    ${switches.length ? '<div class="switches">' + switches.map(field).join('') + '</div>' : ''}</section>`;
+}).join('');
+
+const titles = [
+  'Prime home improvement', 'Low-debt homeowner', 'High-income borrower',
+  'Debt consolidation', 'Stretched repayment', 'Moderate-risk refinance',
+  'High-risk credit', 'Recent delinquencies', 'Elevated default risk'
+];
+
+const cards = EXAMPLES.map(({ id, category, data, description }) => {
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'case';
+  card.title = description;
+  card.dataset.id = String(id);
+  card.innerHTML = `<span class="index">${two(id)}</span><span>${titles[id - 1]}
+    <small>$${number(data.loan_amount)} <em>&middot;</em> FICO ${data.credit_score_lower}-${data.credit_score_upper}</small></span>${icon('chevron')}`;
+  card.addEventListener('click', () => {
+    selected = id;
+    variant = '';
+    for (const [key, value] of Object.entries(data)) {
+      if (typeof value === 'boolean') byId(key).checked = value;
+      else byId(key).value = value;
+    }
+    toggleCases(false);
+    prepare();
+  });
+  byId(category + '-examples-list').append(card);
+  return card;
+});
+
+const browse = byId('browse');
+function toggleCases(open) {
+  browse.setAttribute('aria-expanded', String(open));
+  byId('cases').classList.toggle('expanded', open);
+}
+browse.onclick = () => toggleCases(browse.getAttribute('aria-expanded') !== 'true');
+
+let selected = 0;
+let variant = '';
+const submit = byId('analyze');
+const termSelect = byId('term');
+const segments = document.querySelectorAll('.segments button');
+segments.forEach(btn => {
+  btn.onclick = () => {
+    termSelect.value = btn.value;
+    termSelect.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+});
+
+const dollars = [...document.querySelectorAll('.money input')];
+for (const input of dollars) input.insertAdjacentHTML('afterend', '<b aria-hidden="true"></b>');
+
+function refresh() {
+  results.hidden = true;
+  cards.forEach((card, i) => card.setAttribute('aria-pressed', String(i + 1 === selected)));
+  segments.forEach(btn => btn.setAttribute('aria-pressed', String(termSelect.value === btn.value)));
+  for (const input of dollars) {
+    input.nextElementSibling.textContent = input.value ? number(input.value, input.id === 'monthly_payment' ? 2 : 0) : '';
+  }
+  for (const k of ['lender_yield', 'debt_to_income', 'bankcard_utilization']) {
+    byId(k === 'lender_yield' ? 'yieldValue' : k + '_pct').textContent = byId(k).value ? percent(byId(k).value) : '';
+  }
+  byId('selection').textContent = (selected ? 'Case ' + two(selected) + ' · ' + titles[selected - 1] : 'Custom application') + variant;
+  byId('summary').textContent = `$${number(byId('loan_amount').value)} · ${termSelect.value} months · $${number(byId('monthly_payment').value, 2)}/month`;
+}
+
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+function reveal(el) {
+  el.focus({ preventScroll: true });
+  el.scrollIntoView({ behavior: motion.matches ? 'instant' : 'smooth', block: 'center' });
+}
+function prepare() {
+  refresh();
+  reveal(submit);
+  if (!motion.matches) {
+    submit.animate(
+      [{ boxShadow: '0 0 0 0 rgba(70, 73, 232, 0.55)' }, { boxShadow: '0 0 0 14px rgba(70, 73, 232, 0)' }],
+      { delay: 380, duration: 720, iterations: 2 }
+    );
+  }
+}
+
+form.oninput = () => {
+  selected = 0;
+  variant = '';
+  refresh();
+};
+form.onreset = () => {
+  selected = 0;
+  variant = '';
+  queueMicrotask(refresh);
+};
+refresh();
+
+function readApplication() {
+  return Object.fromEntries(Object.keys(EXAMPLES[0].data).map(k => {
+    const input = byId(k);
+    return [k, input.type === 'checkbox' ? input.checked : typeof EXAMPLES[0].data[k] === 'number' ? Number(input.value) : input.value];
+  }));
+}
+
+form.onsubmit = e => {
+  e.preventDefault();
+  const t0 = performance.now();
+  const data = readApplication();
+  const result = predictEnsemble(preprocessInput(data));
+  const offers = result.approved ? [] : findAlternatives(data).slice(0, 6);
+  const elapsed = Math.max(0.1, performance.now() - t0).toFixed(1);
+
+  results.innerHTML = `<div class="decision ${result.approved ? 'approved' : 'declined'}">
+    <div>
+      <h2><i>${icon(result.approved ? 'check' : 'cross')}</i>Loan ${result.approved ? 'Approved' : 'Declined'}</h2>
+      ${result.highRiskFlag ? '<strong class="flag">High-Risk Tier (80%+ Precision Flag)</strong>' : ''}
+    </div>
+    <div class="meta-metrics">
+      <div class="risk">Repayment confidence <b>${(100 * result.probability).toFixed(1)}%</b></div>
+      <div class="risk">Estimated default risk <b>${(100 * result.riskProbability).toFixed(1)}%</b></div>
+      <span class="latency-tag">${elapsed} ms on-device</span>
+    </div>
+  </div>`;
+
+  if (offers.length) {
+    results.insertAdjacentHTML('beforeend', `<h2>Restructured alternatives</h2>
+      <p>Select a model-approved term structure below, then analyze the application again.</p>
+      <div class="offers">${offers.map((a, i) => `<button type="button" class="offer">
+        <span>Option ${i + 1} ${icon('up')}</span>
+        <strong>$${number(a.amount)}</strong>
+        <span>${a.term} months &middot; ${percent(a.yield)} yield</span>
+        <span>Monthly payment <b>$${number(a.monthly_payment, 2)}</b></span>
+      </button>`).join('')}</div>`);
+    results.querySelectorAll('.offer').forEach((el, i) => {
+      el.onclick = () => {
+        const a = offers[i];
+        byId('loan_amount').value = a.amount;
+        byId('monthly_payment').value = a.monthly_payment;
+        termSelect.value = a.term;
+        byId('lender_yield').value = a.yield;
+        variant = ' · Option ' + (i + 1);
+        prepare();
+      };
+    });
+  } else if (!result.approved) {
+    results.insertAdjacentHTML('beforeend', '<p>No revised principal, term, or yield combination satisfied the underwriting criteria.</p>');
+  }
+
+  results.hidden = false;
+  reveal(results);
+};
+
+/* Report Modal with Saved Scroll Position */
+const modal = byId('report');
+const reader = modal.querySelector('.reader');
+const storageKey = 'formuloan.study.scrollTop';
+let position = 0;
+try { position = Number(sessionStorage.getItem(storageKey)) || 0; } catch {}
+
+function trackReading() {
+  if (!modal.open) return;
+  position = reader.scrollTop;
+  const range = reader.scrollHeight - reader.clientHeight;
+  byId('progress').style.transform = 'scaleX(' + (range > 0 ? Math.min(1, position / range) : 1) + ')';
+  try { sessionStorage.setItem(storageKey, String(position)); } catch {}
+}
+
+byId('openReport').onclick = () => {
+  modal.showModal();
+  reader.scrollTop = position;
+  trackReading();
+};
+function closeReport() {
+  trackReading();
+  modal.close();
+}
+reader.addEventListener('scroll', trackReading);
+byId('closeReport').onclick = closeReport;
+modal.oncancel = e => { e.preventDefault(); closeReport(); };
+modal.onclick = e => {
+  const rect = modal.getBoundingClientRect();
+  if (e.target === modal && (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)) {
+    closeReport();
+  }
+};
+window.addEventListener('resize', trackReading);

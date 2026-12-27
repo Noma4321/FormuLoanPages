@@ -1,434 +1,278 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FormuLoan - Loan Decision System</title>
-    <link rel="stylesheet" href="css/style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f8ff">
+  <title>FormuLoan | Client-Side Credit Underwriting</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 44'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='.9' y2='.6'%3E%3Cstop stop-color='%2355dff5'/%3E%3Cstop offset='.5' stop-color='%234985ff'/%3E%3Cstop offset='1' stop-color='%235934ee'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='.7' y2='1'%3E%3Cstop stop-color='%232833cf'/%3E%3Cstop offset='1' stop-color='%235e5afa'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23b)' d='M3 12 16 3v30q0 2-2 3L3 43Z'/%3E%3Cpath fill='url(%23a)' d='M3 12 14 3.5Q16 2 19 2h22l-8 10q-1 1-3 1H3Z'/%3E%3Cpath fill='%231627a8' d='m3 13 13 5v-5Z'/%3E%3Cpath fill='url(%23a)' d='m3 26 13-9h16l-7 9q-1 1-3 1H3Z'/%3E%3Cpath fill='%231627a8' d='m3 27 13 5v-5Z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-    <div class="container">
-        <!-- Header -->
-        <header class="header">
-            <h1>🏦 FormuLoan Decision System</h1>
-            <p class="subtitle">Zero-backend client-side Gradient Boosting credit underwriting &amp; counterfactual loan structuring</p>
-            <div class="header-links">
-                <a href="https://github.com/Noma4321" target="_blank">GitHub: Noma4321</a> • 
-                <a href="https://noma.is-a.dev" target="_blank">noma.is-a.dev</a> •
-                <a href="#researchPanel" id="toggleResearchBtn">📊 Research &amp; Model Report</a>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3.8 5.4V11c0 5.3 3.4 8.5 8.2 11 4.8-2.5 8.2-5.7 8.2-11V5.4Z"/><path d="m8.4 11.8 2.5 2.5 5-5"/></symbol>
+  <symbol id="reset" viewBox="0 0 24 24"><path d="M3.5 4v6h6M4 10a8.5 8.5 0 1 1 .9 6"/></symbol>
+  <symbol id="wallet" viewBox="0 0 24 24"><path d="M19 8H5a2 2 0 0 1-.4-4L17 2v6M3 6v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2M21 12h-4a2 2 0 0 0 0 4h4"/></symbol>
+  <symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 6.5 0 0 1 16 0"/></symbol>
+  <symbol id="credit" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></symbol>
+  <symbol id="history" viewBox="0 0 24 24"><path d="M3 4v6h6M3.4 10A9 9 0 1 1 4 16m8-9v6l3 2"/></symbol>
+  <symbol id="doc" viewBox="0 0 24 24"><path d="M13.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8.5zM13 2v7h7M8 13h8m-8 4h5"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="profiles" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.6"/><path d="M2 20v-1c0-3 3-5 7-5s7 2 7 5v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5c2.5.8 4 2.4 4 5"/></symbol>
+</svg>
+
+<header>
+  <div class="wrap">
+    <div class="brand" title="formu.loan">
+      <svg viewBox="0 0 42 44" width="38" height="40" aria-hidden="true">
+        <defs>
+          <linearGradient id="fl-fold" x2=".9" y2=".6">
+            <stop stop-color="#55dff5"/>
+            <stop offset=".5" stop-color="#4985ff"/>
+            <stop offset="1" stop-color="#5934ee"/>
+          </linearGradient>
+          <linearGradient id="fl-edge" x2=".7" y2="1">
+            <stop stop-color="#2833cf"/>
+            <stop offset="1" stop-color="#5e5afa"/>
+          </linearGradient>
+        </defs>
+        <path fill="url(#fl-edge)" d="M3 12 16 3v30q0 2-2 3L3 43Z"/>
+        <path fill="url(#fl-fold)" d="M3 12 14 3.5Q16 2 19 2h22l-8 10q-1 1-3 1H3Z"/>
+        <path fill="#1627a8" d="m3 13 13 5v-5Z"/>
+        <path fill="url(#fl-fold)" d="m3 26 13-9h16l-7 9q-1 1-3 1H3Z"/>
+        <path fill="#1627a8" d="m3 27 13 5v-5Z"/>
+      </svg>
+      FormuLoan
+    </div>
+    <nav>
+      <a href="https://github.com/Noma4321" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .7a11.6 11.6 0 0 0-3.7 22.6c.6.1.8-.3.8-.6v-2.2c-3.2.7-3.9-1.3-3.9-1.3-.5-1.3-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.1.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.8 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.7.8 1.2 1.8 1.2 3.1 0 4.5-2.7 5.5-5.3 5.8.4.4.8 1.1.8 2.2v3.1c0 .3.2.7.8.6A11.6 11.6 0 0 0 12 .7Z"/></svg>
+        <span>GitHub: Noma4321</span>
+      </a>
+      <a href="https://noma.is-a.dev" target="_blank" rel="noopener">noma.is-a.dev <svg class="icon"><use href="#up"/></svg></a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="intro">
+    <div>
+      <h1>Loan application</h1>
+      <p>Start with a real held-out borrower profile or enter loan details to assess default risk.</p>
+    </div>
+    <div class="tools">
+      <span class="device-pill"><svg class="icon"><use href="#shield"/></svg>On-device analysis</span>
+      <button type="reset" form="loanForm"><svg class="icon"><use href="#reset"/></svg>Reset form</button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <aside class="rail">
+      <div class="rail-title">
+        <h2><svg class="icon rail-ic"><use href="#profiles"/></svg>Example cases</h2>
+        <span class="count">9</span>
+        <button type="button" id="browse" aria-expanded="false" aria-controls="cases">Browse <svg class="icon"><use href="#down"/></svg></button>
+      </div>
+      <div id="cases">
+        <section class="good"><h3>Approved</h3><div id="good-examples-list"></div></section>
+        <section class="near"><h3>Declined with alternatives</h3><div id="near-approval-examples-list"></div></section>
+        <section class="bad"><h3>High risk</h3><div id="bad-examples-list"></div></section>
+      </div>
+    </aside>
+
+    <div class="column">
+      <form id="loanForm">
+        <section class="panel terms">
+          <h2><i><svg class="icon"><use href="#wallet"/></svg></i>Loan terms <small>01 / 04</small></h2>
+          <div class="numbers">
+            <label for="loan_amount">Loan amount
+              <span class="money"><span>$</span><input type="number" min="1000" step="any" value="10000" id="loan_amount" name="loan_amount" required></span>
+            </label>
+            <div class="duration">
+              <label for="term">Repayment term</label>
+              <select id="term" name="term" required>
+                <option value="36" selected>36 months</option>
+                <option value="60">60 months</option>
+              </select>
+              <div class="segments" role="group" aria-label="Repayment term">
+                <button type="button" value="36">36 months</button>
+                <button type="button" value="60">60 months</button>
+              </div>
             </div>
-        </header>
+            <label for="monthly_payment">Monthly payment
+              <span class="money"><span>$</span><input type="number" min="0" step="any" value="300" id="monthly_payment" name="monthly_payment" required></span>
+            </label>
+          </div>
+          <div class="detail">
+            <label>Loan purpose
+              <span class="control">
+                <select name="listing_category" id="listing_category" required>
+                  <option value="0">0 - Not Available</option>
+                  <option value="1" selected>1 - Debt Consolidation</option>
+                  <option value="2">2 - Home Improvement</option>
+                  <option value="3">3 - Business</option>
+                  <option value="4">4 - Personal Loan</option>
+                  <option value="5">5 - Student Use</option>
+                  <option value="6">6 - Auto</option>
+                  <option value="7">7 - Other</option>
+                </select>
+                <svg class="icon"><use href="#down"/></svg>
+              </span>
+            </label>
+            <label>Lender yield
+              <span class="control">
+                <input type="number" name="lender_yield" id="lender_yield" value="0.15" min="0" max="0.5" step="any" required>
+                <span id="yieldValue"></span>
+              </span>
+            </label>
+          </div>
+        </section>
 
-        <div class="main-layout">
-            <!-- Sidebar -->
-            <aside class="sidebar">
-                <h2>📋 Example Applications</h2>
-                <p class="sidebar-subtitle">9 real Prosper held-out test profiles (click to load)</p>
-                
-                <!-- Approved Loans Section -->
-                <div class="examples-section">
-                    <h3 class="section-title good">✅ Approved (Low Risk)</h3>
-                    <div class="examples-list" id="good-examples-list">
-                        <!-- Loaded via JS -->
-                    </div>
-                </div>
+        <div id="fields"></div>
 
-                <!-- Declined with Alternatives Section -->
-                <div class="examples-section">
-                    <h3 class="section-title borderline">💡 Declined (With Alternatives)</h3>
-                    <div class="examples-list" id="near-approval-examples-list">
-                        <!-- Loaded via JS -->
-                    </div>
-                </div>
-                
-                <!-- High-Risk Declined Section -->
-                <div class="examples-section">
-                    <h3 class="section-title bad">🚨 High-Risk (No Alternatives)</h3>
-                    <div class="examples-list" id="bad-examples-list">
-                        <!-- Loaded via JS -->
-                    </div>
-                </div>
-            </aside>
-
-            <!-- Main Content -->
-            <main class="main-content">
-                <h2 class="main-title">📝 Loan Application Form</h2>
-                <p class="main-subtitle">Enter application information below</p>
-                <form id="loanForm" class="loan-form">
-                    <!-- Section 1: Borrower Information -->
-                    <section class="form-section">
-                        <h2>👤 Borrower Information</h2>
-                        
-                        <div class="form-group">
-                            <label for="employment_status">Employment Status</label>
-                            <select id="employment_status" name="employment_status" required>
-                                <option value="Full-time">Full-time</option>
-                                <option value="Self-employed">Self-employed</option>
-                                <option value="Part-time">Part-time</option>
-                                <option value="Not employed">Not employed</option>
-                                <option value="Retired">Retired</option>
-                                <option value="Other">Other</option>
-                            </select>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="employment_duration">Employment Duration (Months)</label>
-                            <input type="number" id="employment_duration" name="employment_duration" 
-                                   min="0" value="0" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="income_range">Income Range</label>
-                            <select id="income_range" name="income_range" required>
-                                <option value="Not displayed">Not displayed</option>
-                                <option value="Not employed">Not employed</option>
-                                <option value="$0">$0</option>
-                                <option value="$1-24,999">$1-24,999</option>
-                                <option value="$25,000-49,999">$25,000-49,999</option>
-                                <option value="$50,000-74,999" selected>$50,000-74,999</option>
-                                <option value="$75,000-99,999">$75,000-99,999</option>
-                                <option value="$100,000+">$100,000+</option>
-                            </select>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="monthly_income">Monthly Income ($)</label>
-                            <input type="number" id="monthly_income" name="monthly_income" 
-                                   min="0" step="any" value="5000" required>
-                        </div>
-
-                        <div class="form-group checkbox-group">
-                            <label class="checkbox-label">
-                                <input type="checkbox" id="is_homeowner" name="is_homeowner" checked>
-                                <span class="checkmark"></span>
-                                Homeowner?
-                            </label>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="state">Borrower State</label>
-                            <select id="state" name="state" required>
-                                <option value="AL">Alabama</option>
-                                <option value="AK">Alaska</option>
-                                <option value="AZ">Arizona</option>
-                                <option value="AR">Arkansas</option>
-                                <option value="CA" selected>California</option>
-                                <option value="CO">Colorado</option>
-                                <option value="CT">Connecticut</option>
-                                <option value="DE">Delaware</option>
-                                <option value="FL">Florida</option>
-                                <option value="GA">Georgia</option>
-                                <option value="HI">Hawaii</option>
-                                <option value="ID">Idaho</option>
-                                <option value="IL">Illinois</option>
-                                <option value="IN">Indiana</option>
-                                <option value="IA">Iowa</option>
-                                <option value="KS">Kansas</option>
-                                <option value="KY">Kentucky</option>
-                                <option value="LA">Louisiana</option>
-                                <option value="ME">Maine</option>
-                                <option value="MD">Maryland</option>
-                                <option value="MA">Massachusetts</option>
-                                <option value="MI">Michigan</option>
-                                <option value="MN">Minnesota</option>
-                                <option value="MS">Mississippi</option>
-                                <option value="MO">Missouri</option>
-                                <option value="MT">Montana</option>
-                                <option value="NE">Nebraska</option>
-                                <option value="NV">Nevada</option>
-                                <option value="NH">New Hampshire</option>
-                                <option value="NJ">New Jersey</option>
-                                <option value="NM">New Mexico</option>
-                                <option value="NY">New York</option>
-                                <option value="NC">North Carolina</option>
-                                <option value="ND">North Dakota</option>
-                                <option value="OH">Ohio</option>
-                                <option value="OK">Oklahoma</option>
-                                <option value="OR">Oregon</option>
-                                <option value="PA">Pennsylvania</option>
-                                <option value="RI">Rhode Island</option>
-                                <option value="SC">South Carolina</option>
-                                <option value="SD">South Dakota</option>
-                                <option value="TN">Tennessee</option>
-                                <option value="TX">Texas</option>
-                                <option value="UT">Utah</option>
-                                <option value="VT">Vermont</option>
-                                <option value="VA">Virginia</option>
-                                <option value="WA">Washington</option>
-                                <option value="WV">West Virginia</option>
-                                <option value="WI">Wisconsin</option>
-                                <option value="WY">Wyoming</option>
-                            </select>
-                        </div>
-
-                        <div class="form-group checkbox-group">
-                            <label class="checkbox-label">
-                                <input type="checkbox" id="in_group" name="in_group">
-                                <span class="checkmark"></span>
-                                Currently In Group?
-                            </label>
-                        </div>
-                    </section>
-
-                    <!-- Section 2: Credit Profile -->
-                    <section class="form-section">
-                        <h2>💳 Credit Profile</h2>
-                        
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="credit_score_lower">Credit Score Range Lower</label>
-                                <input type="number" id="credit_score_lower" name="credit_score_lower" 
-                                       min="300" max="850" value="700" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="credit_score_upper">Credit Score Range Upper</label>
-                                <input type="number" id="credit_score_upper" name="credit_score_upper" 
-                                       min="300" max="850" value="719" required>
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="debt_to_income">Debt-to-Income Ratio</label>
-                            <input type="number" id="debt_to_income" name="debt_to_income" 
-                                   min="0" max="10" step="any" value="0.2" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="current_credit_lines">Current Credit Lines</label>
-                            <input type="number" id="current_credit_lines" name="current_credit_lines" 
-                                   min="0" value="5" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="revolving_balance">Revolving Credit Balance ($)</label>
-                            <input type="number" id="revolving_balance" name="revolving_balance" 
-                                   min="0" step="any" value="5000" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="bankcard_utilization">Bankcard Utilization (0-1)</label>
-                            <input type="number" id="bankcard_utilization" name="bankcard_utilization" 
-                                   min="0" max="5" step="any" value="0.3" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="delinquencies_7y">Delinquencies Last 7 Years</label>
-                            <input type="number" id="delinquencies_7y" name="delinquencies_7y" 
-                                   min="0" value="0" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="amount_delinquent">Amount Delinquent ($)</label>
-                            <input type="number" id="amount_delinquent" name="amount_delinquent" 
-                                   min="0" step="any" value="0" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="public_records">Public Records Last 10 Years</label>
-                            <input type="number" id="public_records" name="public_records" 
-                                   min="0" value="0" required>
-                        </div>
-                    </section>
-
-                    <!-- Section 3: Loan Details -->
-                    <section class="form-section">
-                        <h2>💰 Loan Details</h2>
-                        
-                        <div class="form-group">
-                            <label for="loan_amount">Loan Original Amount ($)</label>
-                            <input type="number" id="loan_amount" name="loan_amount" 
-                                   min="1000" step="any" value="10000" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="term">Term (Months)</label>
-                            <select id="term" name="term" required>
-                                <option value="36" selected>36 months</option>
-                                <option value="60">60 months</option>
-                            </select>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="listing_category">Listing Category</label>
-                            <select id="listing_category" name="listing_category" required>
-                                <option value="0">0 - Not Available</option>
-                                <option value="1" selected>1 - Debt Consolidation</option>
-                                <option value="2">2 - Home Improvement</option>
-                                <option value="3">3 - Business</option>
-                                <option value="4">4 - Personal Loan</option>
-                                <option value="5">5 - Student Use</option>
-                                <option value="6">6 - Auto</option>
-                                <option value="7">7 - Other</option>
-                            </select>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="lender_yield">Lender Yield (Interest Rate)</label>
-                            <input type="number" id="lender_yield" name="lender_yield" 
-                                   min="0" max="0.5" step="any" value="0.15" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="monthly_payment">Monthly Loan Payment ($)</label>
-                            <input type="number" id="monthly_payment" name="monthly_payment" 
-                                   min="0" step="any" value="300" required>
-                        </div>
-                    </section>
-
-                    <!-- Section 4: Financial History -->
-                    <section class="form-section">
-                        <h2>📊 Financial History</h2>
-                        
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="total_inquiries">Total Inquiries</label>
-                                <input type="number" id="total_inquiries" name="total_inquiries" 
-                                       min="0" value="0" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="inquiries_6m">Inquiries Last 6 Months</label>
-                                <input type="number" id="inquiries_6m" name="inquiries_6m" 
-                                       min="0" value="0" required>
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="total_trades">Total Trades</label>
-                            <input type="number" id="total_trades" name="total_trades" 
-                                   min="0" value="0" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="trades_never_delinquent">Trades Never Delinquent (%)</label>
-                            <input type="number" id="trades_never_delinquent" name="trades_never_delinquent" 
-                                   min="0" max="100" step="any" value="100" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="available_credit">Available Bankcard Credit ($)</label>
-                            <input type="number" id="available_credit" name="available_credit" 
-                                   min="0" step="any" value="0" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="investors">Investors</label>
-                            <input type="number" id="investors" name="investors" 
-                                   min="1" value="1" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="investment_friends_amount">Investment From Friends ($)</label>
-                            <input type="number" id="investment_friends_amount" name="investment_friends_amount" 
-                                   min="0" value="0" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="recommendations">Recommendations</label>
-                            <input type="number" id="recommendations" name="recommendations" 
-                                   min="0" value="0" required>
-                        </div>
-
-                        <div class="form-group checkbox-group">
-                            <label class="checkbox-label">
-                                <input type="checkbox" id="income_verifiable" name="income_verifiable" checked>
-                                <span class="checkmark"></span>
-                                Income Verifiable?
-                            </label>
-                        </div>
-                    </section>
-
-                    <button type="submit" class="submit-btn">
-                        <span class="btn-text">🚀 Analyze Application</span>
-                        <span class="btn-loader" style="display: none;">⏳ Analyzing...</span>
-                    </button>
-                </form>
-
-                <!-- Results Section -->
-                <div id="resultsSection" class="results-section" style="display: none;">
-                    <!-- Results will be inserted here by JavaScript -->
-                </div>
-            </main>
-
-            <!-- Right Research & Model Methodology Writeup Panel -->
-            <aside class="research-panel" id="researchPanel">
-                <h2>📊 Research &amp; Model Report</h2>
-                <p class="sidebar-subtitle">Zero-leakage Prosper credit risk study &amp; edge deployment</p>
-
-                <div class="kpi-grid">
-                    <div class="kpi-card">
-                        <div class="kpi-val">0.803</div>
-                        <div class="kpi-lbl">Held-Out ROC-AUC</div>
-                    </div>
-                    <div class="kpi-card">
-                        <div class="kpi-val">80.2%</div>
-                        <div class="kpi-lbl">Precision @ Top 7% (18.1% Defaults)</div>
-                    </div>
-                    <div class="kpi-card">
-                        <div class="kpi-val">83.8%</div>
-                        <div class="kpi-lbl">Precision @ Top 5% Riskiest</div>
-                    </div>
-                    <div class="kpi-card">
-                        <div class="kpi-val">2.2e-16</div>
-                        <div class="kpi-lbl">Browser JS == Python Max Diff</div>
-                    </div>
-                </div>
-
-                <div class="research-block">
-                    <h3>1. Data Hygiene &amp; Anti-Leakage</h3>
-                    <ul>
-                        <li><strong>113,937</strong> raw Prosper records deduplicated on <code>ListingKey</code> (871 dupes removed) and filtered to <strong>55,071 strictly resolved loans</strong> (38,061 Completed vs. 17,010 Defaulted/Charged-off, 30.9% base default rate).</li>
-                        <li><strong>Zero Borrower Overlap:</strong> 80/20 outer split and 5-fold inner CV grouped strictly by <code>MemberKey</code> across 44,320 unique borrowers.</li>
-                        <li><strong>Pre-Origination Whitelist:</strong> All post-origination payment, delinquency, and closure columns excluded; all target/group statistics fit strictly inside each fold.</li>
-                    </ul>
-                </div>
-
-                <div class="research-block">
-                    <h3>2. Full Research Progression</h3>
-                    <table class="metrics-table">
-                        <thead>
-                            <tr><th>Pipeline</th><th>Test AUC</th><th>Top-5% Prec</th></tr>
-                        </thead>
-                        <tbody>
-                            <tr><td>Baseline HistGB</td><td>0.731</td><td>74.9%</td></tr>
-                            <tr><td>v3 Stack (50K split, 7 models)</td><td>0.771</td><td>79.1%</td></tr>
-                            <tr class="highlight-row"><td><strong>v4 Clean Prosper (6 models)</strong></td><td><strong>0.803</strong></td><td><strong>83.8%</strong></td></tr>
-                            <tr><td>Edge JS 3× LightGBM (Live)</td><td>0.745</td><td>80.2%*</td></tr>
-                        </tbody>
-                    </table>
-                    <p class="table-note">v4 combines CatBoost (d6/d8), LightGBM (std/ET), XGBoost, and a PyTorch Periodic-Embedding ResNet via nested-CV logit stacking. *Edge JS high-risk flag precision on untouched test split.</p>
-                </div>
-
-                <div class="research-block">
-                    <h3>3. Risk Tier Calibration (Untouched 11K Test)</h3>
-                    <table class="metrics-table">
-                        <thead>
-                            <tr><th>Flagged Tier</th><th>Precision</th><th>Defaults Caught</th><th>Lift</th></tr>
-                        </thead>
-                        <tbody>
-                            <tr><td>Top 1% (110 loans)</td><td><strong>93.6%</strong></td><td>3.0%</td><td>3.03×</td></tr>
-                            <tr><td>Top 3% (330 loans)</td><td><strong>86.4%</strong></td><td>8.4%</td><td>2.80×</td></tr>
-                            <tr><td>Top 5% (551 loans)</td><td><strong>83.8%</strong></td><td>13.6%</td><td>2.71×</td></tr>
-                            <tr class="highlight-row"><td><strong>Frozen OOF ≥82% (7.0%)</strong></td><td><strong>80.2%</strong></td><td><strong>18.1%</strong></td><td><strong>2.60×</strong></td></tr>
-                            <tr><td>Top 10% (1,101 loans)</td><td>76.0%</td><td>24.6%</td><td>2.46×</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <div class="research-block">
-                    <h3>4. Serverless Edge Architecture</h3>
-                    <p>This live page executes a <strong>3× LightGBM ensemble (185 trees, 55 features)</strong> trained on <strong>39,788 real Prosper loans</strong> directly in pure client-side JavaScript (~160 KB, zero backend). Declined applications run a real-time counterfactual search using exact standard loan amortization to propose viable restructured principal, term, and yield terms.</p>
-                </div>
-            </aside>
+        <div class="run">
+          <div>
+            <strong id="selection">Custom application</strong>
+            <span id="summary"></span>
+          </div>
+          <button type="submit" id="analyze">Analyze Application <svg class="icon"><use href="#arrow"/></svg></button>
         </div>
+      </form>
+
+      <section id="resultsSection" tabindex="-1" aria-live="polite" hidden></section>
+    </div>
+  </div>
+</main>
+
+<footer>Created by Noam Malka and Omer Edri</footer>
+
+<button id="openReport" aria-haspopup="dialog" aria-controls="report">
+  <span class="light"></span>
+  Prosper Study
+  <strong>0.803 AUC</strong>
+  <svg class="icon"><use href="#up"/></svg>
+</button>
+
+<dialog id="report" aria-labelledby="reportTitle">
+  <div class="report-head">
+    <span class="tile"><svg class="icon"><use href="#doc"/></svg></span>
+    <div class="report-title-wrap">
+      <h2 id="reportTitle">Prosper Credit Risk Study</h2>
+      <div class="study-badges">
+        <span>11,014 held-out test loans</span>
+        <span>0 overlapping borrowers</span>
+      </div>
+    </div>
+    <button id="closeReport" aria-label="Close report" autofocus><svg class="icon"><use href="#cross"/></svg></button>
+    <div class="track"><div id="progress"></div></div>
+  </div>
+
+  <div class="reader" tabindex="0">
+    <div class="kpis">
+      <div class="kpi-primary">
+        <span>ROC-AUC</span>
+        <b>0.803</b>
+        <small>Full held-out test ranking</small>
+      </div>
+      <div>
+        <span>Default PR-AUC</span>
+        <b>0.650</b>
+        <small>2.10x above 30.9% base rate</small>
+      </div>
+      <div class="kpi-mint">
+        <span>Default Precision</span>
+        <b>80.2%</b>
+        <small>615 of 767 flagged loans</small>
+      </div>
+      <div>
+        <span>Completed Loans Approved</span>
+        <b>98.0%</b>
+        <small>7,460 of 7,612 retained</small>
+      </div>
     </div>
 
-    <div class="footer-bar">
-        Created by Noam Malka and Omer Edri
+    <section class="paper">
+      <h3>Validation-Calibrated Underwriting Threshold <span>Locked via 5-fold CV (p &ge; 0.706)</span></h3>
+      <p>Evaluated across all 11,014 untouched test loans (3,402 defaults and 7,612 completed loans) using the threshold selected strictly on out-of-fold validation.</p>
+      <div class="metric-strip">
+        <div class="metric-cell accent-cell">
+          <dt>Default Precision (PPV)</dt>
+          <dd>80.2%</dd>
+          <small>615 / 767 flagged defaulted</small>
+        </div>
+        <div class="metric-cell">
+          <dt>Specificity (Retention)</dt>
+          <dd>98.0%</dd>
+          <small>7,460 / 7,612 repaid approved</small>
+        </div>
+        <div class="metric-cell">
+          <dt>Default Recall</dt>
+          <dd>18.1%</dd>
+          <small>615 / 3,402 caught (2.60x lift)</small>
+        </div>
+        <div class="metric-cell">
+          <dt>Classification Accuracy</dt>
+          <dd>73.3%</dd>
+          <small>8,075 / 11,014 (Brier 0.160)</small>
+        </div>
+        <div class="metric-cell">
+          <dt>False Positive Rate</dt>
+          <dd>2.0%</dd>
+          <small>152 / 7,612 repaid flagged</small>
+        </div>
+      </div>
+    </section>
+
+    <div class="split">
+      <section class="paper">
+        <h3>Model Progression</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Pipeline</th><th>ROC-AUC</th><th>PR-AUC</th><th>Flag Prec.</th></tr>
+            </thead>
+            <tbody>
+              <tr><th>HistGradientBoosting Baseline</th><td>0.724</td><td>0.561</td><td>n/a</td></tr>
+              <tr><th>Browser Edge (3x LightGBM, Live)</th><td>0.745</td><td>0.569</td><td>80.2%</td></tr>
+              <tr><th>7-Model Stacked Ensemble (50K)</th><td>0.771</td><td>0.609</td><td>79.8%</td></tr>
+              <tr class="accent-row"><th>6-Model Stacked Ensemble (Clean)</th><td>0.803</td><td>0.650</td><td>80.2%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The flagship 6-model ensemble stacks CatBoost (depths 6 and 8), LightGBM (standard and extra-trees), XGBoost, and a PyTorch Periodic-Embedding ResNet using out-of-fold logit meta-learning.</p>
+      </section>
+
+      <section class="paper deployment">
+        <h3><svg class="icon"><use href="#shield"/></svg> Browser Edge Engine</h3>
+        <p>This live page scores applications directly in your browser using 3 diverse LightGBM models averaged in pure JavaScript (0.745 test ROC-AUC, 80.2% high-risk flag precision).</p>
+        <dl class="spec-grid">
+          <div><dt>Models</dt><dd>3x LGBM</dd></div>
+          <div><dt>Trees</dt><dd>185</dd></div>
+          <div><dt>Features</dt><dd>55</dd></div>
+          <div><dt>Bundle</dt><dd>~160 KB</dd></div>
+        </dl>
+        <p>When an application is declined, the browser recalculates amortized monthly payments and tests alternative principals, terms, and yields locally in milliseconds.</p>
+      </section>
     </div>
 
-    <script src="js/examples.js"></script>
-    <script src="js/models.js"></script>
-    <script src="js/logic.js"></script>
-    <script src="js/main.js"></script>
+    <section class="paper">
+      <h3>Data Hygiene &amp; Application-Time Feature Controls</h3>
+      <p>Starting from 113,937 raw Prosper loan records, we removed 871 duplicate listings and restricted evaluation to 55,071 strictly resolved outcomes (38,061 completed vs. 17,010 defaulted or charged-off). Grouping all 44,320 unique borrowers by MemberKey prevented any repeat borrower from appearing in both training and test splits. Every post-funding field (payment history, days past due, recoveries, and charge-off balances) was removed so every prediction relies exclusively on borrower credit and loan terms known at application time.</p>
+    </section>
+  </div>
+</dialog>
+
+<script src="js/examples.js"></script>
+<script src="js/models.js"></script>
+<script src="js/logic.js"></script>
+<script src="js/main.js"></script>
 </body>
 </html>

@@ -1,13 +1,9 @@
-# 🏦 FormuLoan Decision System (Serverless Like)
+# FormuLoan (`formu.loan`)
 
-A MINIMAL ML-powered loan approval prediction system designed to run entirely on the User's Edge. This application uses a RandomForest ensemble model translated into pure JavaScript to provide instant, on the user's machine loan predictions without any backend costs.
-The full version of the site has the same frontend UI but is connected into a server that has the full loan approving algorithm.
+Zero-backend client-side credit risk underwriting & counterfactual loan structuring, trained on real Prosper loan data.
 
-## 🚀 Main Ideas
-- **Pre-processes data** in the browser using custom JavaScript logic.
-- **Executes ML inference** locally using high-performance JavaScript functions generated from trained Python models.
-- **Finds alternatives** automatically for rejected loans by iterating through loan parameters in real-time.
+- **Live App**: [https://formu.loan](https://formu.loan)
+- **In-Browser Engine**: 3-model LightGBM ensemble (185 trees, 55 features, ~160 KB pure JavaScript, trained on 39,788 Prosper loans) delivering sub-millisecond local inference with exact financial amortization counterfactual search.
+- **Prosper Credit Risk Study**: Full 55,071-loan resolved dataset (0 `MemberKey` borrower overlap across 44,320 unique borrowers, strict application-time feature whitelist) reaching **0.803 ROC-AUC**, **0.650 Default PR-AUC**, and **80.2% Default Precision** at **98.0% Completed-Loan Specificity** on the untouched 11,014-loan held-out test set.
 
-This architecture ensures the app is **fast**, **infinitely scalable (using many CDNs)**, and **100% free to host** on platforms like Cloudflare Pages or Github Pages.
-
-*Created as my final project in the Magshimim `מגשימים` Program.*
+*Created by Noam Malka and Omer Edri (Magshimim AI Final Project).*
