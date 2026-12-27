@@ -107,6 +107,7 @@ body {
 /* Sidebar */
 .sidebar {
     width: 320px; /* Slightly reduced width */
+    flex-shrink: 0;
     background: white;
     border-right: 1px solid var(--border);
     padding: 15px; /* Reduced from 30px */
@@ -276,8 +277,8 @@ body {
 /* Main Content */
 .main-content {
     flex: 1;
+    min-width: 0;
     padding: 20px; /* Reduced from 40px */
-    max-width: calc(100% - 320px); /* Adjusted for sidebar width */
 }
 
 .main-title {

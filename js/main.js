@@ -14,25 +14,30 @@ function renderExamples() {
 
     EXAMPLES.forEach(example => {
         const tagsHtml = example.tags.map(tag => `<span class="tag">${tag}</span>`).join('');
-        const statusText = example.category === 'good'
-            ? 'Approved'
-            : (example.category === 'near-approval' ? 'Restructurable' : 'High-Risk');
-        const statusClass = example.category === 'good'
-            ? 'good'
-            : (example.category === 'near-approval' ? 'current' : 'bad');
+        const isGood = example.category === 'good';
+        const isNear = example.category === 'near-approval';
+        const statusText = isGood ? 'Approved' : (isNear ? 'Restructurable' : 'High-Risk');
+        const statusClass = isGood ? 'good' : (isNear ? 'current' : 'bad');
+        const cardClass = isGood ? 'good' : (isNear ? 'borderline' : 'bad');
 
         const cardHtml = `
-            <div class="example-card ${example.category === 'good' ? 'good' : (example.category === 'near-approval' ? 'borderline' : 'bad')}" onclick="loadExample(${example.id})" data-id="${example.id}">
+            <div class="example-card ${cardClass}" onclick="loadExample(${example.id})" data-id="${example.id}">
                 <div class="card-header">
                     <h3>${example.name}</h3>
-                    <span class="status-badge ${statusMeta.className}">${statusMeta.text}</span>
+                    <span class="status-badge ${statusClass}">${statusText}</span>
                 </div>
                 <p class="example-description">${example.description}</p>
                 <div class="tags">${tagsHtml}</div>
             </div>
         `;
 
-        htmlByCategory[categoryKey] += cardHtml;
+        if (isGood) {
+            goodHtml += cardHtml;
+        } else if (isNear) {
+            nearHtml += cardHtml;
+        } else {
+            badHtml += cardHtml;
+        }
     });
 
     goodList.innerHTML = goodHtml;

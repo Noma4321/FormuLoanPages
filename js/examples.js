@@ -2,7 +2,7 @@
 const EXAMPLES = [
   {
     "id": 1,
-    "name": "Prime Debt Consolidation",
+    "name": "Prime Home Improvement Loan",
     "description": "Strong credit score, verified income, and healthy debt service.",
     "tags": [
       "FICO 780+",
@@ -90,7 +90,7 @@ const EXAMPLES = [
   },
   {
     "id": 3,
-    "name": "Prime Personal Loan",
+    "name": "High-Income Prime Borrower",
     "description": "High repayment capacity with zero recent delinquencies.",
     "tags": [
       "FICO 800+",
