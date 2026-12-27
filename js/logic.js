@@ -6,10 +6,16 @@ const STATE_MAPPING = {
     'SC': 2, 'SD': 1, 'TN': 1, 'TX': 2, 'UT': 5, 'VA': 2, 'VT': 6, 'WA': 6, 'WI': 6, 'WV': 2, 'WY': 2
 };
 
+function computeMonthlyPayment(principal, annualRate, termMonths) {
+    if (termMonths <= 0) return principal;
+    const r = Math.max(annualRate, 0.001) / 12.0;
+    const pow = Math.pow(1.0 + r, termMonths);
+    return (principal * r * pow) / (pow - 1.0);
+}
+
 function engineerFeatures(userData) {
     let features = { ...userData };
-    
-    // Ensure all numeric inputs are actually numbers
+
     const numericKeys = [
         'term', 'lender_yield', 'listing_category', 'employment_duration',
         'credit_score_lower', 'credit_score_upper', 'debt_to_income',
@@ -20,126 +26,136 @@ function engineerFeatures(userData) {
         'investment_friends_amount', 'recommendations', 'monthly_income',
         'loan_amount', 'monthly_payment'
     ];
-    
+
     numericKeys.forEach(key => {
-        features[key] = Number(features[key]) || 0;
+        const val = Number(features[key]);
+        features[key] = Number.isFinite(val) ? val : 0;
     });
 
-    // Checkboxes to 1 or 0
     features.is_homeowner = features.is_homeowner ? 1 : 0;
     features.in_group = features.in_group ? 1 : 0;
     features.income_verifiable = features.income_verifiable ? 1 : 0;
-    
-    // Credit score mean
+
     features.CreditScoreMean = (features.credit_score_lower + features.credit_score_upper) / 2;
-    
-    // Avoid division by zero
-    let monthlyIncome = features.monthly_income || 0.01;
-    
-    // Ratios
+
+    const monthlyIncome = features.monthly_income > 0 ? features.monthly_income : 0.01;
+    const loanAmt = features.loan_amount > 0 ? features.loan_amount : 1.0;
+
     features.LoanToIncome = features.loan_amount / monthlyIncome;
     features.PaymentToIncome = features.monthly_payment / monthlyIncome;
-    
-    // Special case for trades_never_delinquent: form is 0-100, model likely expects 0-1
+
     if (features.trades_never_delinquent > 1) {
         features.trades_never_delinquent = features.trades_never_delinquent / 100;
     }
-    
-    // One-hot encode employment status
-    let empStatus = features.employment_status || 'Other';
+
+    const empStatus = features.employment_status || 'Other';
     const empStatuses = ['Full-time', 'Not employed', 'Other', 'Part-time', 'Retired', 'Self-employed'];
     for (let status of empStatuses) {
         features[`EmploymentStatus_${status}`] = (status === empStatus) ? 1 : 0;
     }
-    
-    // State clusters
-    let state = features.state || 'CA';
-    let stateCluster = STATE_MAPPING[state] || 6;
+
+    const state = features.state || 'CA';
+    const stateCluster = STATE_MAPPING[state] || 6;
     for (let i = 1; i <= 6; i++) {
         features[`StateCluster_${i}`] = (i === stateCluster) ? 1 : 0;
     }
-    
-    // Group features (simplified for v1)
-    features.LenderYield_mean_by_ListingCategory = 0.15;
-    features.LenderYield_mean_by_Term = 0.15;
-    
+
+    const catKey = String(Math.round(features.listing_category));
+    const termKey = String(Math.round(features.term));
+    const fallbackYield = (typeof DEFAULT_LENDER_YIELD !== 'undefined') ? DEFAULT_LENDER_YIELD : 0.181;
+    features.LenderYield_mean_by_ListingCategory =
+        (typeof YIELD_BY_CATEGORY !== 'undefined' && YIELD_BY_CATEGORY[catKey] !== undefined)
+            ? YIELD_BY_CATEGORY[catKey] : fallbackYield;
+    features.LenderYield_mean_by_Term =
+        (typeof YIELD_BY_TERM !== 'undefined' && YIELD_BY_TERM[termKey] !== undefined)
+            ? YIELD_BY_TERM[termKey] : fallbackYield;
+
+    const cs = Math.max(features.CreditScoreMean, 300.0);
+    const totalLimit = features.revolving_balance + features.available_credit;
+
+    features.ScheduledRatio = (features.monthly_payment * features.term) / loanAmt;
+    features.AvgInvestorTicket = features.loan_amount / (features.investors + 1.0);
+    features.InvestorsPerK = features.investors / (loanAmt / 1000.0 + 1e-3);
+    features.DelinqRate = features.delinquencies_7y / (features.total_trades + 1.0);
+    features.InquiryRatio6m = features.inquiries_6m / (features.total_inquiries + 1.0);
+    features.AvailToLoan = features.available_credit / loanAmt;
+    features.RevToLoan = features.revolving_balance / loanAmt;
+    features.UtilXDTI = features.bankcard_utilization * features.debt_to_income;
+    features.YieldPerCredit = features.lender_yield / cs;
+    features.MonthlySurplus = features.monthly_income - features.monthly_payment;
+    features.YieldDiffCategory = features.lender_yield - features.LenderYield_mean_by_ListingCategory;
+    features.YieldDiffTerm = features.lender_yield - features.LenderYield_mean_by_Term;
+    features.TotalCreditLimit = totalLimit;
+    features.ImpliedUtil = features.revolving_balance / (totalLimit + 1.0);
+
     return features;
 }
 
 function preprocessInput(userData) {
-    // Engineer features
-    let features = engineerFeatures(userData);
-    return features;
+    return engineerFeatures(userData);
 }
 
 function findAlternatives(userData) {
     let alternatives = [];
-    
-    let baseAmount = parseInt(userData.loan_amount);
-    let baseTerm = parseInt(userData.term);
-    let baseYield = parseFloat(userData.lender_yield);
-    
+
+    const baseAmount = Math.max(1000, Math.round(Number(userData.loan_amount) || 5000));
+    const baseTerm = parseInt(userData.term, 10) || 36;
+    const baseYield = parseFloat(userData.lender_yield) || 0.15;
+
     let amounts = [];
-    for (let amt = baseAmount; amt > 900; amt -= 500) {
+    for (let amt = baseAmount; amt >= 1000; amt -= 500) {
         amounts.push(amt);
     }
-    let otherTerm = (baseTerm === 36) ? 60 : 36;
-    let searchTerms = [otherTerm, baseTerm];
-    
-    let rawYields = [
-        baseYield, baseYield + 0.01, baseYield + 0.02,
-        baseYield + 0.03, baseYield - 0.01, baseYield - 0.02
+    if (amounts[amounts.length - 1] !== 1000) amounts.push(1000);
+
+    const otherTerm = (baseTerm === 36) ? 60 : 36;
+    const searchTerms = [otherTerm, baseTerm];
+
+    const rawYields = [
+        baseYield, baseYield - 0.01, baseYield - 0.02,
+        baseYield - 0.03, baseYield - 0.04, baseYield + 0.01, baseYield + 0.02
     ];
-    
+
     let yields = [];
     let seen = new Set();
     for (let y of rawYields) {
         let yRounded = Math.round(y * 10000) / 10000;
-        if (0.001 <= yRounded && yRounded <= 0.36 && !seen.has(yRounded)) {
+        if (0.04 <= yRounded && yRounded <= 0.36 && !seen.has(yRounded)) {
             yields.push(yRounded);
             seen.add(yRounded);
         }
     }
-    
+
     let iterations = 0;
     for (let term of searchTerms) {
         for (let amount of amounts) {
             let sameComboCount = 0;
             for (let yld of yields) {
                 iterations += 1;
-                if (iterations > 600) {
-                    break;
-                }
-                
-                if (term === baseTerm && amount === baseAmount && Math.abs(yld - baseYield) < 0.001) {
-                    continue;
-                }
-                
+                if (iterations > 700) break;
+                if (term === baseTerm && amount === baseAmount && Math.abs(yld - baseYield) < 0.001) continue;
+
                 let scenario = { ...userData };
                 scenario.loan_amount = amount;
                 scenario.term = term;
                 scenario.lender_yield = yld;
-                
-                let ratio = (baseAmount > 0) ? amount / baseAmount : 1;
-                let termFactor = (term > 0) ? baseTerm / term : 1;
-                let rateFactor = (baseYield > 0) ? yld / baseYield : 1;
-                scenario.monthly_payment = userData.monthly_payment * ratio * termFactor * rateFactor;
-                
+                scenario.monthly_payment = Math.round(computeMonthlyPayment(amount, yld + 0.01, term) * 100) / 100;
+
                 try {
                     let dfHyp = preprocessInput(scenario);
                     let result = predictEnsemble(dfHyp);
-                    
-                    if (result.approved) {
+
+                    if (result.approved && !result.highRiskFlag) {
                         alternatives.push({
                             amount: amount,
                             term: term,
                             yield: yld,
+                            monthly_payment: scenario.monthly_payment,
                             probability: result.probability
                         });
                         sameComboCount += 1;
-                        
-                        if (sameComboCount >= 2) break;
                         if (alternatives.length >= 3) return alternatives;
+                        if (sameComboCount >= 1) break;
                     }
                 } catch (e) {
                     continue;
@@ -147,6 +163,5 @@ function findAlternatives(userData) {
             }
         }
     }
-    
     return alternatives;
 }

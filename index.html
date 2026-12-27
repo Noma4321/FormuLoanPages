@@ -14,38 +14,39 @@
         <!-- Header -->
         <header class="header">
             <h1>🏦 FormuLoan Decision System</h1>
-            <p class="subtitle">ML-powered loan approval prediction</p>
+            <p class="subtitle">Zero-backend client-side Gradient Boosting credit underwriting &amp; counterfactual loan structuring</p>
             <div class="header-links">
                 <a href="https://github.com/Noma4321" target="_blank">GitHub: Noma4321</a> • 
-                <a href="https://noma.is-a.dev" target="_blank">noma.is-a.dev</a>
+                <a href="https://noma.is-a.dev" target="_blank">noma.is-a.dev</a> •
+                <a href="#researchPanel" id="toggleResearchBtn">📊 Research &amp; Model Report</a>
             </div>
         </header>
 
         <div class="main-layout">
             <!-- Sidebar -->
             <aside class="sidebar">
-                <h2>📋 Example Loans</h2>
-                <p class="sidebar-subtitle">Click to load into form</p>
+                <h2>📋 Example Applications</h2>
+                <p class="sidebar-subtitle">9 real Prosper held-out test profiles (click to load)</p>
                 
-                <!-- Good Loans Section -->
+                <!-- Approved Loans Section -->
                 <div class="examples-section">
-                    <h3 class="section-title good">✅ Good Loans</h3>
+                    <h3 class="section-title good">✅ Approved (Low Risk)</h3>
                     <div class="examples-list" id="good-examples-list">
                         <!-- Loaded via JS -->
                     </div>
                 </div>
 
-                <!-- Near Approval Section -->
+                <!-- Declined with Alternatives Section -->
                 <div class="examples-section">
-                    <h3 class="section-title borderline">💡 Near Approval</h3>
+                    <h3 class="section-title borderline">💡 Declined — With Alternatives</h3>
                     <div class="examples-list" id="near-approval-examples-list">
                         <!-- Loaded via JS -->
                     </div>
                 </div>
                 
-                <!-- Bad Loans Section -->
+                <!-- High-Risk Declined Section -->
                 <div class="examples-section">
-                    <h3 class="section-title bad">❌ Bad Loans</h3>
+                    <h3 class="section-title bad">🚨 High-Risk — No Alternatives</h3>
                     <div class="examples-list" id="bad-examples-list">
                         <!-- Loaded via JS -->
                     </div>
@@ -350,6 +351,77 @@
                     <!-- Results will be inserted here by JavaScript -->
                 </div>
             </main>
+
+            <!-- Right Research & Model Methodology Writeup Panel -->
+            <aside class="research-panel" id="researchPanel">
+                <h2>📊 Research &amp; Model Report</h2>
+                <p class="sidebar-subtitle">Zero-leakage Prosper credit risk study &amp; edge deployment</p>
+
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-val">0.803</div>
+                        <div class="kpi-lbl">Held-Out ROC-AUC</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-val">80.2%</div>
+                        <div class="kpi-lbl">Precision @ Top 7% (18.1% Defaults)</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-val">83.8%</div>
+                        <div class="kpi-lbl">Precision @ Top 5% Riskiest</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-val">2.2e-16</div>
+                        <div class="kpi-lbl">Browser JS == Python Max Diff</div>
+                    </div>
+                </div>
+
+                <div class="research-block">
+                    <h3>1. Data Hygiene &amp; Anti-Leakage</h3>
+                    <ul>
+                        <li><strong>113,937</strong> raw Prosper records deduplicated on <code>ListingKey</code> (871 dupes removed) and filtered to <strong>55,071 strictly resolved loans</strong> (38,061 Completed vs. 17,010 Defaulted/Charged-off, 30.9% base default rate).</li>
+                        <li><strong>Zero Borrower Overlap:</strong> 80/20 outer split and 5-fold inner CV grouped strictly by <code>MemberKey</code> across 44,320 unique borrowers.</li>
+                        <li><strong>Pre-Origination Whitelist:</strong> All post-origination payment, delinquency, and closure columns excluded; all target/group statistics fit strictly inside each fold.</li>
+                    </ul>
+                </div>
+
+                <div class="research-block">
+                    <h3>2. Full Research Progression</h3>
+                    <table class="metrics-table">
+                        <thead>
+                            <tr><th>Pipeline</th><th>Test AUC</th><th>Top-5% Prec</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Baseline HistGB</td><td>0.731</td><td>74.9%</td></tr>
+                            <tr><td>v3 Stack (50K split, 7 models)</td><td>0.771</td><td>79.1%</td></tr>
+                            <tr class="highlight-row"><td><strong>v4 Clean Prosper (6 models)</strong></td><td><strong>0.803</strong></td><td><strong>83.8%</strong></td></tr>
+                            <tr><td>Edge JS 3× LightGBM (Live)</td><td>0.745</td><td>80.2%*</td></tr>
+                        </tbody>
+                    </table>
+                    <p class="table-note">v4 combines CatBoost (d6/d8), LightGBM (std/ET), XGBoost, and a PyTorch Periodic-Embedding ResNet via nested-CV logit stacking. *Edge JS high-risk flag precision on untouched test split.</p>
+                </div>
+
+                <div class="research-block">
+                    <h3>3. Risk Tier Calibration (Untouched 11K Test)</h3>
+                    <table class="metrics-table">
+                        <thead>
+                            <tr><th>Flagged Tier</th><th>Precision</th><th>Defaults Caught</th><th>Lift</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Top 1% (110 loans)</td><td><strong>93.6%</strong></td><td>3.0%</td><td>3.03×</td></tr>
+                            <tr><td>Top 3% (330 loans)</td><td><strong>86.4%</strong></td><td>8.4%</td><td>2.80×</td></tr>
+                            <tr><td>Top 5% (551 loans)</td><td><strong>83.8%</strong></td><td>13.6%</td><td>2.71×</td></tr>
+                            <tr class="highlight-row"><td><strong>Frozen OOF ≥82% (7.0%)</strong></td><td><strong>80.2%</strong></td><td><strong>18.1%</strong></td><td><strong>2.60×</strong></td></tr>
+                            <tr><td>Top 10% (1,101 loans)</td><td>76.0%</td><td>24.6%</td><td>2.46×</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="research-block">
+                    <h3>4. Serverless Edge Architecture</h3>
+                    <p>This live page executes a <strong>3× LightGBM ensemble (185 trees, 55 features)</strong> trained on <strong>39,788 real Prosper loans</strong> directly in pure client-side JavaScript (~160 KB, zero backend). Declined applications run a real-time counterfactual search using exact standard loan amortization to propose viable restructured principal, term, and yield terms.</p>
+                </div>
+            </aside>
         </div>
     </div>
 
