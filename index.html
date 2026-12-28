@@ -185,48 +185,43 @@
       <div>
         <span>Default PR-AUC</span>
         <b>0.650</b>
-        <small>2.10x above 30.9% base rate</small>
+        <small>2.10x over 30.9% base rate</small>
       </div>
       <div class="kpi-mint">
-        <span>Default Precision</span>
+        <span>Decline Precision</span>
         <b>80.2%</b>
-        <small>615 of 767 flagged defaulted</small>
+        <small>615 of 767 declines defaulted</small>
       </div>
       <div>
-        <span>Bad Loans Rejected</span>
-        <b>18.1%</b>
-        <small>615 of 3,402 defaults (7.0% volume)</small>
+        <span>False Decline Rate</span>
+        <b>2.0%</b>
+        <small>Only 152 of 7,612 good loans</small>
       </div>
     </div>
 
     <section class="paper">
-      <h3>Validation-Calibrated Underwriting Threshold <span>Locked via 5-fold CV (p &ge; 0.706)</span></h3>
-      <p>Evaluated across all 11,014 untouched test loans (3,402 defaults and 7,612 completed loans) using the threshold selected strictly on out-of-fold validation.</p>
+      <h3>High-Confidence Auto-Decline Gate <span>Locked via 5-fold CV (p &ge; 0.706)</span></h3>
+      <p>Operating as a high-confidence auto-decline gate on all 11,014 held-out test applications, the model eliminates <strong>18.1% of all defaults</strong> while declining just <strong>7.0% of volume</strong>, preventing <strong>4.05 defaults for every 1 good borrower declined</strong>.</p>
       <div class="metric-strip">
         <div class="metric-cell accent-cell">
-          <dt>Default Precision (PPV)</dt>
-          <dd>80.2%</dd>
-          <small>615 / 767 flagged defaulted</small>
-        </div>
-        <div class="metric-cell">
-          <dt>Bad Loans Rejected</dt>
+          <dt>Defaults Prevented</dt>
           <dd>18.1%</dd>
-          <small>615 / 3,402 total defaults (2.60x lift)</small>
+          <small>615 of 3,402 total defaults</small>
         </div>
         <div class="metric-cell">
-          <dt>Flagged Loan Volume</dt>
+          <dt>Decline Volume</dt>
           <dd>7.0%</dd>
-          <small>767 / 11,014 total applications</small>
+          <small>767 of 11,014 applications</small>
         </div>
         <div class="metric-cell">
-          <dt>Good Loans Approved</dt>
+          <dt>Good Loans Retained</dt>
           <dd>98.0%</dd>
-          <small>7,460 / 7,612 repaid retained</small>
+          <small>7,460 of 7,612 repaid approved</small>
         </div>
         <div class="metric-cell">
-          <dt>Overall Accuracy</dt>
-          <dd>73.3%</dd>
-          <small>8,075 / 11,014 (2.0% false pos.)</small>
+          <dt>Risk Lift</dt>
+          <dd>2.60x</dd>
+          <small>80.2% vs. 30.9% base default rate</small>
         </div>
       </div>
     </section>
